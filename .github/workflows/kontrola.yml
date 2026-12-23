@@ -1,0 +1,22 @@
+name: kontrola
+on: { push: { branches: ['ci/kontrola-**'] } }
+permissions: { contents: read }
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 6 }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - run: |
+          cd kontrola/m
+          dotnet run -c Release > /tmp/after.txt || { tail -30 /tmp/after.txt; exit 1; }
+          git checkout -q f6b75dec9fda9d8dec82c049a460c6153dc6b9fc -- ../../src/Scriban
+          git diff --cached --stat
+          dotnet run -c Release > /tmp/before.txt || { tail -30 /tmp/before.txt; exit 1; }
+          echo "@@AFTER"; cat /tmp/after.txt
+          echo "@@DIFF"; diff /tmp/before.txt /tmp/after.txt || true
+      - run: |
+          sudo gem install liquid -N
+          ruby kontrola/l.rb
