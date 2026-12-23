@@ -1,0 +1,24 @@
+name: check
+on: { push: { branches: ['ci/**'] } }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { mode: [before, after, master] } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 3 }
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - if: matrix.mode == 'before'
+        run: git checkout HEAD~2 -- src/Scriban
+      - if: matrix.mode == 'master'
+        run: git checkout HEAD~2 -- src site
+      - run: cd src && dotnet build -c Release 2>&1 | tail -5
+      - run: cd src && dotnet test -c Release --no-build
+      - if: matrix.mode == 'after'
+        run: cd src && dotnet run --project Scriban.DocGen -c Release | tail -3; git status --short; git diff --stat; git diff --exit-code -- ../site site
