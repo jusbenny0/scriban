@@ -311,6 +311,8 @@ By default, all liquid filters are translated to scriban [builtin functions](bui
 
 The translation is performed by the [TryLiquidToScriban](https://github.com/lunet-io/scriban/blob/4ecb68deab3065c3163d46e3b51956712ec75e49/src/Scriban/Functions/LiquidBuiltinsFunctions.cs#L30) function at parsing time.
 
+The Liquid filters `replace_first` and `remove_first` are case-sensitive, while the builtin functions `string.replace_first` and `string.remove_first` ignore case. They are translated to `string.replace_first_case_sensitive` and `string.remove_first_case_sensitive`, so that a translated template renders the same output.
+
 This translation can be disabled by setting the `ParserOptions.LiquidFunctionsToScriban` to `false`
 
 

@@ -24,9 +24,11 @@ String functions available through the builtin object 'string`.
 - [`string.raw`](#stringraw)
 - [`string.remove`](#stringremove)
 - [`string.remove_first`](#stringremove_first)
+- [`string.remove_first_case_sensitive`](#stringremove_first_case_sensitive)
 - [`string.remove_last`](#stringremove_last)
 - [`string.replace`](#stringreplace)
 - [`string.replace_first`](#stringreplace_first)
+- [`string.replace_first_case_sensitive`](#stringreplace_first_case_sensitive)
 - [`string.rstrip`](#stringrstrip)
 - [`string.size`](#stringsize)
 - [`string.slice`](#stringslice)
@@ -581,7 +583,7 @@ string.remove_first <text> <remove>
 #### Description
 
 Removes the first occurrence of a substring from a string.
-The comparison is ordinal: case-sensitive and independent of the current culture.
+The comparison is ordinal and ignores case. Use `string.remove_first_case_sensitive` for a case-sensitive comparison.
 
 #### Arguments
 
@@ -603,6 +605,37 @@ The input string with the first occurence of a substring removed
 Hello, . Goodbye, world.
 ```
 
+### `string.remove_first_case_sensitive`
+
+```
+string.remove_first_case_sensitive <text> <remove>
+```
+
+#### Description
+
+Removes the first occurrence of a substring from a string, with a case-sensitive comparison.
+This is the function used by the Liquid filter `remove_first`.
+
+#### Arguments
+
+- `text`: The input string
+- `remove`: The first occurence of substring to remove from the `text` string
+
+#### Returns
+
+The input string with the first occurence of a substring removed
+
+#### Examples
+
+> **input** [Try out](/?template=%7B%7B%20%22Hello%2C%20World.%20Goodbye%2C%20world.%22%20%7C%20string.remove_first_case_sensitive%20%22world%22%20%7D%7D&model=%7B%7D)
+```scriban-html
+{{ "{{" }} "Hello, World. Goodbye, world." | string.remove_first_case_sensitive "world" {{ "}}" }}
+```
+> **output**
+```html
+Hello, World. Goodbye, .
+```
+
 ### `string.remove_last`
 
 ```
@@ -612,7 +645,7 @@ string.remove_last <text> <remove>
 #### Description
 
 Removes the last occurrence of a substring from a string.
-The comparison is ordinal: case-sensitive and independent of the current culture.
+The comparison is ordinal and ignores case.
 
 #### Arguments
 
@@ -674,7 +707,7 @@ string.replace_first <text> <match> <replace> <fromEnd: False>?
 #### Description
 
 Replaces the first occurrence of a string with a substring.
-The comparison is ordinal: case-sensitive and independent of the current culture.
+The comparison is ordinal and ignores case. Use `string.replace_first_case_sensitive` for a case-sensitive comparison.
 
 #### Arguments
 
@@ -696,6 +729,39 @@ The input string replaced
 > **output**
 ```html
 Hello, buddy. Goodbye, world.
+```
+
+### `string.replace_first_case_sensitive`
+
+```
+string.replace_first_case_sensitive <text> <match> <replace> <fromEnd: False>?
+```
+
+#### Description
+
+Replaces the first occurrence of a string with a substring, with a case-sensitive comparison.
+This is the function used by the Liquid filter `replace_first`.
+
+#### Arguments
+
+- `text`: The input string
+- `match`: The substring to find in the `text` string
+- `replace`: The substring used to replace the string matched by `match` in the input `text`
+- `fromEnd`: if true start match from end
+
+#### Returns
+
+The input string replaced
+
+#### Examples
+
+> **input** [Try out](/?template=%7B%7B%20%22Hello%2C%20World.%20Goodbye%2C%20world.%22%20%7C%20string.replace_first_case_sensitive%20%22world%22%20%22buddy%22%20%7D%7D&model=%7B%7D)
+```scriban-html
+{{ "{{" }} "Hello, World. Goodbye, world." | string.replace_first_case_sensitive "world" "buddy" {{ "}}" }}
+```
+> **output**
+```html
+Hello, World. Goodbye, buddy.
 ```
 
 ### `string.rstrip`

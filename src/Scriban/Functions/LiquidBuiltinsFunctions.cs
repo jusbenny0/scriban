@@ -70,9 +70,9 @@ namespace Scriban.Functions
                 case "plus": target = "math"; member = "plus"; return true;
                 case "prepend": target = "string"; member = "prepend"; return true;
                 case "remove": target = "string"; member = "remove"; return true;
-                case "remove_first": target = "string"; member = "remove_first"; return true;
+                case "remove_first": target = "string"; member = "remove_first_case_sensitive"; return true;
                 case "replace": target = "string"; member = "replace"; return true;
-                case "replace_first": target = "string"; member = "replace_first"; return true;
+                case "replace_first": target = "string"; member = "replace_first_case_sensitive"; return true;
                 case "reverse": target = "array"; member = "reverse"; return true;
                 case "round": target = "math"; member = "round"; return true;
                 case "rstrip": target = "string"; member = "rstrip"; return true;
@@ -137,9 +137,9 @@ namespace Scriban.Functions
                 SetValue("plus", math["plus"], true);
                 SetValue("prepend", str["prepend"], true);
                 SetValue("remove", str["remove"], true);
-                SetValue("remove_first", str["remove_first"], true);
+                SetValue("remove_first", str["remove_first_case_sensitive"], true); // Special liquid compatible function
                 SetValue("replace", str["replace"], true);
-                SetValue("replace_first", str["replace_first"], true);
+                SetValue("replace_first", str["replace_first_case_sensitive"], true); // Special liquid compatible function
                 SetValue("reverse", array["reverse"], true);
                 SetValue("round", math["round"], true);
                 SetValue("rstrip", str["rstrip"], true);

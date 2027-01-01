@@ -63,9 +63,11 @@ List of all the builtin <string> functions:
  raw
  remove
  remove_first
+ remove_first_case_sensitive
  remove_last
  replace
  replace_first
+ replace_first_case_sensitive
  rstrip
  sha1
  sha256

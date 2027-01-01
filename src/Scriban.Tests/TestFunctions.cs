@@ -556,37 +556,66 @@ namespace Scriban.Tests
                     false,                              // fromEnd
                     "Hello, world. Goodbye, world.",    // expected
                 },
-                // Case-sensitive from start
+                // Ignores case from start
                 new object [] {
                     "World, world, world.",             // source
                     "world",                            // match
                     "buddy",                            // replace
                     false,                              // fromEnd
-                    "World, buddy, world.",             // expected
+                    "buddy, world, world.",             // expected
                 },
-                // Case-sensitive from end
+                // Ignores case from end
                 new object [] {
                     "world, world, World.",             // source
                     "world",                            // match
                     "buddy",                            // replace
                     true,                               // fromEnd
-                    "world, buddy, World.",             // expected
+                    "world, world, buddy.",             // expected
                 },
             };
 
-            [TestCase("{{ 'Hello hello' | string.remove_first 'hello' }}", "Hello ")]
-            [TestCase("{{ 'hello Hello' | string.remove_last 'hello' }}", " Hello")]
-            [TestCase("{{ 'HELLO' | string.replace_first 'hello' 'bye' }}", "HELLO")]
-            public void TestReplaceAndRemoveFirstAreCaseSensitive(string script, string expected)
+            [TestCase("{{ 'Hello hello' | string.remove_first 'hello' }}", " hello")]
+            [TestCase("{{ 'hello Hello' | string.remove_last 'hello' }}", "hello ")]
+            [TestCase("{{ 'HELLO' | string.replace_first 'hello' 'bye' }}", "bye")]
+            [TestCase("{{ 'hello HELLO' | string.replace_first 'hello' 'bye' true }}", "hello bye")]
+            public void TestReplaceAndRemoveFirstIgnoreCase(string script, string expected)
             {
                 Assert.That(Template.Parse(script).Render(), Is.EqualTo(expected));
             }
 
             [Test]
-            public void TestLiquidReplaceFirstIsCaseSensitive()
+            public void TestReplaceAndRemoveFirstMethodsIgnoreCase()
             {
-                var template = Template.ParseLiquid("{{ 'Hello hello' | replace_first: 'hello', 'bye' }}|{{ 'Hello hello' | remove_first: 'hello' }}");
-                Assert.That(template.Render(), Is.EqualTo("Hello bye|Hello "));
+                Assert.That(StringFunctions.ReplaceFirst("HELLO hello", "hello", "bye"), Is.EqualTo("bye hello"));
+                Assert.That(StringFunctions.ReplaceFirst("hello HELLO", "hello", "bye", true), Is.EqualTo("hello bye"));
+                Assert.That(StringFunctions.ReplaceFirst(new TemplateContext(), "hello HELLO", "hello", "bye", true), Is.EqualTo("hello bye"));
+                Assert.That(StringFunctions.RemoveFirst("HELLO hello", "hello"), Is.EqualTo(" hello"));
+                Assert.That(StringFunctions.RemoveLast("hello HELLO", "hello"), Is.EqualTo("hello "));
+            }
+
+            [TestCase("{{ 'Hello hello' | string.remove_first_case_sensitive 'hello' }}", "Hello ")]
+            [TestCase("{{ 'HELLO' | string.remove_first_case_sensitive 'hello' }}", "HELLO")]
+            [TestCase("{{ 'Hello hello' | string.replace_first_case_sensitive 'hello' 'bye' }}", "Hello bye")]
+            [TestCase("{{ 'HELLO' | string.replace_first_case_sensitive 'hello' 'bye' }}", "HELLO")]
+            [TestCase("{{ 'hello HELLO' | string.replace_first_case_sensitive 'hello' 'bye' true }}", "bye HELLO")]
+            public void TestReplaceAndRemoveFirstCaseSensitive(string script, string expected)
+            {
+                Assert.That(Template.Parse(script).Render(), Is.EqualTo(expected));
+            }
+
+            [TestCase("{{ 'Hello hello' | replace_first: 'hello', 'bye' }}", "Hello bye")]
+            [TestCase("{{ 'HELLO' | replace_first: 'hello', 'bye' }}", "HELLO")]
+            [TestCase("{{ 'hello HELLO' | replace_first: 'hello', 'bye', true }}", "bye HELLO")]
+            [TestCase("{{ 'Hello hello' | remove_first: 'hello' }}", "Hello ")]
+            [TestCase("{{ 'HELLO' | remove_first: 'hello' }}", "HELLO")]
+            public void TestLiquidReplaceAndRemoveFirstAreCaseSensitive(string liquid, string expected)
+            {
+                Assert.That(Template.ParseLiquid(liquid).Render(), Is.EqualTo(expected));
+
+                // The template translated to Scriban renders the same output, in both contexts
+                var translated = Template.ParseLiquid(liquid, parserOptions: new ParserOptions { LiquidFunctionsToScriban = true });
+                Assert.That(translated.Render(), Is.EqualTo(expected));
+                Assert.That(Template.Parse(translated.ToText()).Render(), Is.EqualTo(expected));
             }
 
             [Test]
@@ -656,11 +685,12 @@ namespace Scriban.Tests
                 StringAssert.Contains("LimitToString", exception!.Message);
             }
 
-            [Test]
-            public void TestReplaceFirstRespectsLimitToString()
+            [TestCase("replace_first")]
+            [TestCase("replace_first_case_sensitive")]
+            public void TestReplaceFirstRespectsLimitToString(string function)
             {
                 // "ab" replacing "a" with "ccccc" produces "cccccb" (length 6)
-                var template = Template.Parse("{{ 'ab' | string.replace_first 'a' 'ccccc' }}");
+                var template = Template.Parse($"{{{{ 'ab' | string.{function} 'a' 'ccccc' }}}}");
                 var context = new TemplateContext { LimitToString = 5 };
 
                 var exception = Assert.Throws<ScriptRuntimeException>(() => template.Render(context));
