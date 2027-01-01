@@ -1,0 +1,64 @@
+name: check
+on: { push: { branches: ['ci/**'] } }
+permissions: { contents: read }
+env:
+  MASTER: f6b75dec9fda9d8dec82c049a460c6153dc6b9fc
+  PR: 8a58f6eae129d1c1bf77b42de89c88c12f83bf6d
+  WIP: b4cd8bb26a3d34fa2c3fee5a872b63af1294b05f
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { mode: [after, tests-on-pr-source, tests-on-master-source, master] } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - if: matrix.mode == 'tests-on-pr-source'
+        run: git checkout $PR -- src/Scriban
+      - if: matrix.mode == 'tests-on-master-source'
+        run: git checkout $MASTER -- src/Scriban
+      - if: matrix.mode == 'master'
+        run: git checkout $MASTER -- src site
+      - run: cd src && dotnet build -c Release 2>&1 | tail -5
+      - run: cd src && dotnet test -c Release --no-build
+      - if: always() && matrix.mode == 'after'
+        run: |
+          cd src
+          dotnet build Scriban/Scriban.csproj -c Debug -f netstandard2.0 -v q | tail -3
+          dotnet run --project Scriban.DelegateCodeGen -c Debug
+          dotnet run --project Scriban.DocGen -c Release
+          cd .. && git diff --stat
+          git diff --exit-code -- site/docs/builtins/string.md
+          git diff -I 'automatically generated' --exit-code -- src/Scriban/Runtime/CustomFunction.Generated.cs
+  behaviour:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - run: |
+          for v in MASTER PR WIP; do
+            git checkout -q ${!v} -- src/Scriban
+            dotnet run --project kontrola/m -c Release > /tmp/$v.txt || { tail -30 /tmp/$v.txt; exit 1; }
+            dotnet build src/Scriban/Scriban.csproj -c Release -v q | tail -3
+            mkdir -p /tmp/dll/$v && cp -r src/Scriban/bin/Release/* /tmp/dll/$v/
+            echo "@@ $v"; cat /tmp/$v.txt
+          done
+          echo "@@ DIFF MASTER WIP"; diff /tmp/MASTER.txt /tmp/WIP.txt || true
+      - name: Native AOT output
+        if: always()
+        run: |
+          dotnet publish kontrola/m -c Release -r linux-x64 -o /tmp/aot | tail -3
+          /tmp/aot/m > /tmp/aot.txt; diff /tmp/WIP.txt /tmp/aot.txt && echo "AOT identical"
+      - name: API compatibility against master
+        if: always()
+        run: |
+          dotnet tool install -g Microsoft.DotNet.ApiCompat.Tool
+          for d in /tmp/dll/MASTER/*/; do f=$(basename $d); [ -f $d/Scriban.dll ] || continue; echo $f; ~/.dotnet/tools/apicompat -l $d/Scriban.dll -r /tmp/dll/WIP/$f/Scriban.dll; done
+      - name: Shopify Liquid
+        if: always()
+        run: |
+          sudo gem install liquid -N
+          ruby kontrola/l.rb
